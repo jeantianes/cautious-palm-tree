@@ -1,0 +1,445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Somnia | Lucid Dreaming</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;900&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Outfit', 'sans-serif'],
+                    },
+                    colors: {
+                        primary: '#a78bfa', 
+                        secondary: '#60a5fa', 
+                        dark: '#020617', 
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <style>
+        body {
+            background-color: #020205;
+            color: #ffffff;
+            overflow: hidden;
+            font-family: 'Outfit', sans-serif;
+        }
+        
+        /* Deep Dreamy Animated Background */
+        .bg-blobs {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            z-index: -1;
+            overflow: hidden;
+            background: radial-gradient(circle at center, #0a0a1f 0%, #020205 100%);
+        }
+        
+        .blob {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(100px);
+            opacity: 0.6;
+            animation: float 25s infinite ease-in-out alternate;
+        }
+        
+        .blob-1 {
+            top: -10%; left: -10%; width: 70vw; height: 70vw;
+            background: rgba(139, 92, 246, 0.4);
+            animation-delay: 0s;
+        }
+        
+        .blob-2 {
+            bottom: -20%; right: -10%; width: 80vw; height: 80vw;
+            background: rgba(59, 130, 246, 0.3);
+            animation-delay: -5s;
+        }
+        
+        .blob-3 {
+            top: 40%; left: 50%; width: 50vw; height: 50vw;
+            background: rgba(236, 72, 153, 0.2);
+            transform: translate(-50%, -50%);
+            animation-delay: -10s;
+        }
+        
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1) rotate(0deg); }
+            100% { transform: translate(15%, 20%) scale(1.2) rotate(15deg); }
+        }
+
+        /* LIQUID FROSTED GLASS UTILITIES */
+        .glass {
+            background: rgba(15, 15, 25, 0.7);
+            backdrop-filter: blur(50px) saturate(180%);
+            -webkit-backdrop-filter: blur(50px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.8);
+        }
+        
+        .glass-panel {
+            background: linear-gradient(135deg, rgba(30, 30, 45, 0.85), rgba(20, 20, 30, 0.75));
+            backdrop-filter: blur(64px) saturate(200%);
+            -webkit-backdrop-filter: blur(64px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-top: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: inset 0 0 20px rgba(255, 255, 255, 0.02), 0 10px 40px rgba(0,0,0,0.5);
+        }
+
+        .glass-input {
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        
+        .glass-input:focus {
+            outline: none;
+            border-color: rgba(167, 139, 250, 0.8);
+            background: rgba(0, 0, 0, 0.7);
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.2);
+        }
+
+        .glass-button {
+            background: linear-gradient(135deg, rgba(167, 139, 250, 0.9), rgba(96, 165, 250, 0.9));
+            border: none;
+            color: white;
+            box-shadow: 0 4px 15px rgba(167, 139, 250, 0.3);
+            transition: transform 0.2s, box-shadow 0.2s, filter 0.2s;
+        }
+        
+        .glass-button:active {
+            transform: scale(0.96);
+        }
+        
+        .glass-button:hover {
+            filter: brightness(1.1);
+            box-shadow: 0 0 25px rgba(167, 139, 250, 0.5);
+        }
+        
+        .glass-button-secondary {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+        }
+        
+        .glass-button-secondary:hover {
+            background: rgba(255, 255, 255, 0.18);
+        }
+
+        /* App Container */
+        .app-container {
+            max-width: 480px;
+            margin: 0 auto;
+            height: 100vh;
+            height: 100dvh;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            background: transparent;
+        }
+
+        @media (min-width: 481px) {
+            body {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                background-color: #010103;
+            }
+            .app-container {
+                height: 92vh;
+                border-radius: 40px;
+                border: 1px solid rgba(255,255,255,0.15);
+                overflow: hidden;
+                box-shadow: 0 50px 100px -20px rgba(0,0,0,1);
+            }
+        }
+
+        /* Navigation */
+        .bottom-nav {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 85px;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            z-index: 50;
+            padding-bottom: env(safe-area-inset-bottom);
+            background: rgba(15, 15, 25, 0.85);
+            backdrop-filter: blur(40px);
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            color: rgba(255, 255, 255, 0.35);
+            font-size: 0.7rem;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            width: 25%;
+            cursor: pointer;
+        }
+        
+        .nav-item i {
+            font-size: 1.6rem;
+            margin-bottom: 4px;
+        }
+
+        .nav-item.active {
+            color: #fff;
+            transform: translateY(-5px);
+        }
+        
+        .nav-item.active i {
+            color: #a78bfa;
+            filter: drop-shadow(0 0 12px rgba(167, 139, 250, 0.8));
+        }
+
+        /* Transitions */
+        .view {
+            display: none;
+            flex: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+            padding-bottom: 7rem;
+            animation: slideUpFade 0.5s cubic-bezier(0.23, 1, 0.32, 1) forwards;
+        }
+        .view.active { display: block; }
+
+        @keyframes slideUpFade {
+            from { opacity: 0; transform: translateY(20px) scale(0.98); }
+            to { opacity: 1; transform: translateY(0) scale(1); }
+        }
+
+        /* Hide Scrollbar */
+        .hide-scroll::-webkit-scrollbar { display: none; }
+        .hide-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Custom Toggle */
+        .toggle-checkbox:checked + .toggle-label { background-color: #a78bfa; }
+        .toggle-checkbox:checked { right: 0; border-color: #a78bfa; }
+        
+        /* Modal specific blur */
+        .modal-full {
+            position: absolute;
+            inset: 0;
+            z-index: 100;
+            background: rgba(5, 5, 15, 0.9);
+            backdrop-filter: blur(60px);
+            display: none;
+            flex-direction: column;
+            transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1);
+            transform: translateY(100%);
+        }
+        .modal-full.active {
+            display: flex;
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="bg-blobs">
+        <div class="blob blob-1"></div>
+        <div class="blob blob-2"></div>
+        <div class="blob blob-3"></div>
+    </div>
+
+    <div class="app-container glass" id="app-container">
+        
+        <div id="toast-container" class="fixed top-6 left-1/2 -translate-x-1/2 w-[90%] z-[200] pointer-events-none flex flex-col gap-3"></div>
+
+        <!-- ONBOARDING -->
+        <div id="view-onboarding" class="view active">
+            <div class="h-full flex flex-col justify-center items-center text-center px-4">
+                <div class="w-28 h-28 rounded-3xl glass-panel flex items-center justify-center shadow-2xl mb-8 transform rotate-12">
+                    <i class="ph-fill ph-moon-stars text-5xl text-primary"></i>
+                </div>
+                <h1 class="text-4xl font-bold mb-3 tracking-tighter">Somnia</h1>
+                <p class="text-gray-400 font-light mb-12 text-lg">Master the art of lucidity.</p>
+                
+                <div class="w-full space-y-4 mb-12">
+                    <input type="text" id="onboarding-name" placeholder="Your Name" class="w-full p-5 rounded-2xl glass-input text-center text-xl">
+                    <button onclick="finishOnboarding()" class="w-full p-5 rounded-2xl glass-button font-bold text-lg flex items-center justify-center gap-3">
+                        Enter the Dream <i class="ph-bold ph-arrow-right"></i>
+                    </button>
+                </div>
+                <p class="text-xs text-gray-500 max-w-[200px]">By entering, you start a journey into your subconscious.</p>
+            </div>
+        </div>
+
+        <!-- DASHBOARD -->
+        <div id="view-dashboard" class="view hide-scroll">
+            <header class="flex justify-between items-start mb-10 pt-6">
+                <div>
+                    <p class="text-primary text-xs font-bold uppercase tracking-[0.2em] mb-1">Reality Check</p>
+                    <h1 class="text-3xl font-bold" id="dashboard-name">Dreamer</h1>
+                </div>
+                <div class="w-12 h-12 rounded-2xl glass-panel flex items-center justify-center shadow-lg border-white/20">
+                    <i class="ph-fill ph-sparkle text-primary text-xl"></i>
+                </div>
+            </header>
+
+            <div class="grid grid-cols-2 gap-4 mb-10">
+                <div class="glass-panel p-5 rounded-3xl">
+                    <p class="text-gray-400 text-[10px] uppercase font-bold tracking-widest mb-1">Total Logs</p>
+                    <p class="text-3xl font-bold" id="stat-total-dreams">0</p>
+                </div>
+                <div class="glass-panel p-5 rounded-3xl border-primary/30">
+                    <p class="text-primary/70 text-[10px] uppercase font-bold tracking-widest mb-1">Lucid</p>
+                    <p class="text-3xl font-bold text-primary" id="stat-lucid-dreams">0</p>
+                </div>
+            </div>
+
+            <div class="glass-panel p-7 rounded-[40px] mb-10 relative overflow-hidden group">
+                <div class="absolute -top-10 -right-10 w-40 h-40 bg-primary/10 rounded-full blur-3xl"></div>
+                <h2 class="text-xl font-bold mb-3">Awareness Check</h2>
+                <p class="text-sm text-gray-300 mb-6 leading-relaxed">Is this a dream? Count your fingers. Check a clock twice. Try to breathe through a closed nose.</p>
+                <button onclick="performManualRC()" class="w-full py-4 rounded-2xl glass-button font-bold text-sm flex items-center justify-center gap-2">
+                    <i class="ph-bold ph-fingerprint text-lg"></i> I AM AWAKE
+                </button>
+                <p class="text-[10px] text-center text-gray-500 mt-4 uppercase tracking-tighter" id="last-rc-time">Last check: Never</p>
+            </div>
+
+            <div class="flex justify-between items-center mb-5">
+                <h2 class="text-xl font-bold tracking-tight">Recent Dreams</h2>
+                <button onclick="switchView('view-journal', document.querySelectorAll('.nav-item')[1])" class="text-xs font-bold text-primary">VIEW ALL</button>
+            </div>
+            <div id="recent-dreams-list" class="space-y-4"></div>
+        </div>
+
+        <!-- JOURNAL -->
+        <div id="view-journal" class="view hide-scroll">
+            <h1 class="text-3xl font-bold mb-8 pt-6">Dream Journal</h1>
+            
+            <div class="relative mb-8">
+                <i class="ph-bold ph-magnifying-glass absolute left-5 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                <input type="text" id="search-journal" onkeyup="filterJournal()" placeholder="Search your memories..." class="w-full pl-14 pr-6 py-4 rounded-2xl glass-input">
+            </div>
+
+            <div id="journal-list" class="space-y-4 pb-20"></div>
+
+            <button onclick="openAddDreamModal()" class="fixed bottom-28 right-6 w-16 h-16 rounded-full glass-button flex items-center justify-center shadow-2xl z-40">
+                <i class="ph-bold ph-plus text-2xl"></i>
+            </button>
+        </div>
+
+        <!-- SETTINGS / VAULT -->
+        <div id="view-settings" class="view hide-scroll">
+            <h1 class="text-3xl font-bold mb-8 pt-6">Vault</h1>
+
+            <!-- AWARENESS NOTIFICATIONS -->
+            <div class="glass-panel p-6 rounded-[32px] mb-6">
+                <h2 class="text-sm font-bold uppercase tracking-widest text-primary mb-6">Awareness</h2>
+                <div class="space-y-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-sm">Background Reminders</p>
+                            <p class="text-xs text-gray-400 mt-1">Browser reality check pings</p>
+                        </div>
+                        <div class="relative inline-block w-12 mr-2 align-middle select-none transition duration-200 ease-in">
+                            <input type="checkbox" id="toggle-notifications" onchange="toggleNotifications(this)" class="toggle-checkbox absolute block w-6 h-6 rounded-full bg-white border-[3px] border-gray-700 appearance-none cursor-pointer transition-transform duration-200 ease-in-out"/>
+                            <label for="toggle-notifications" class="toggle-label block overflow-hidden h-6 rounded-full bg-gray-700 cursor-pointer transition-colors duration-200 ease-in-out"></label>
+                        </div>
+                    </div>
+                    
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="font-bold text-sm">Interval</p>
+                            <p class="text-xs text-gray-400 mt-1">Minutes between pings</p>
+                        </div>
+                        <input type="number" id="rc-interval" min="15" max="360" onchange="saveRCInterval()" class="w-20 p-3 rounded-xl glass-input text-center text-sm font-bold">
+                    </div>
+                </div>
+            </div>
+
+            <!-- DATA MANAGEMENT -->
+            <div class="glass-panel p-6 rounded-[32px] mb-6">
+                <h2 class="text-sm font-bold uppercase tracking-widest text-primary mb-6">Backup & Sync</h2>
+                <div class="space-y-4">
+                    <button onclick="exportData()" class="w-full p-4 rounded-2xl glass-button-secondary font-bold flex items-center justify-center gap-3">
+                        <i class="ph-bold ph-export"></i> EXPORT JSON
+                    </button>
+                    <label class="w-full p-4 rounded-2xl glass-button-secondary font-bold flex items-center justify-center gap-3 cursor-pointer">
+                        <i class="ph-bold ph-import"></i> IMPORT JSON
+                        <input type="file" id="import-file" accept=".json" class="hidden" onchange="importData(event)">
+                    </label>
+                </div>
+            </div>
+
+            <!-- DANGER ZONE -->
+            <div class="glass-panel p-6 rounded-[32px] mb-10">
+                <h2 class="text-sm font-bold uppercase tracking-widest text-red-400 mb-6">Danger Zone</h2>
+                <button onclick="confirmResetData()" class="w-full p-4 rounded-2xl bg-red-500/10 border border-red-500/30 text-red-400 font-bold flex items-center justify-center gap-3">
+                    <i class="ph-bold ph-trash"></i> WIPE ALL DATA
+                </button>
+            </div>
+            
+            <div class="text-center opacity-30 text-[10px] tracking-[0.3em] font-bold">SOMNIA V2.1</div>
+        </div>
+
+        <!-- NAV -->
+        <nav id="bottom-nav" class="bottom-nav">
+            <div class="nav-item active" onclick="switchView('view-dashboard', this)">
+                <i class="ph-fill ph-house-simple"></i>
+                <span>HOME</span>
+            </div>
+            <div class="nav-item" onclick="switchView('view-journal', this)">
+                <i class="ph-fill ph-notebook"></i>
+                <span>JOURNAL</span>
+            </div>
+            <div class="nav-item" onclick="switchView('view-settings', this)">
+                <i class="ph-fill ph-shield-check"></i>
+                <span>VAULT</span>
+            </div>
+        </nav>
+
+        <!-- MODAL: ADD/EDIT -->
+        <div id="dream-modal" class="modal-full">
+            <div class="flex justify-between items-center p-6 border-b border-white/10 glass">
+                <button onclick="closeDreamModal()" class="text-gray-400 p-2"><i class="ph-bold ph-x text-2xl"></i></button>
+                <h2 class="font-bold text-lg" id="modal-title">Log Dream</h2>
+                <button onclick="saveDream()" class="text-primary font-bold p-2 text-lg">SAVE</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-6 space-y-6 hide-scroll">
+                <input type="hidden" id="dream-id">
+                <input type="text" id="dream-title" placeholder="Dream Title" class="w-full p-5 bg-transparent border-b border-white/10 text-2xl font-bold focus:outline-none focus:border-primary text-white">
+                <div class="flex gap-4">
+                    <input type="date" id="dream-date" class="flex-1 p-4 rounded-2xl glass-input text-sm">
+                    <label class="flex items-center gap-3 glass p-4 rounded-2xl cursor-pointer border-primary/20">
+                        <input type="checkbox" id="dream-is-lucid" class="w-5 h-5 accent-primary rounded-lg">
+                        <span class="text-xs font-bold text-primary tracking-widest uppercase">LUCID</span>
+                    </label>
+                </div>
+                <textarea id="dream-content" placeholder="Describe the landscape, the people, the feelings..." class="w-full h-80 p-6 rounded-[32px] glass-input resize-none focus:outline-none leading-relaxed text-lg"></textarea>
+                <button id="btn-delete-dream" onclick="deleteCurrentDream()" class="w-full p-4 rounded-2xl bg-red-500/10 text-red-400 border border-red-500/20 font-bold hidden">DELETE LOG</button>
+            </div>
+        </div>
+
+        <!-- MODAL: READ -->
+        <div id="read-modal" class="modal-full">
+            <div class="flex justify-between items-center p-6 glass">
+                <button onclick="closeReadModal()" class="text-gray-400 flex items-center gap-2"><i class="ph-bold ph-caret-left"></i> BACK</button>
+                <button id="read-edit-btn" class="text-primary font-bold">EDIT</button>
+            </div>
+            <div class="flex-1 overflow-y-auto p-8 hide-scroll">
+                <div id="read-lucid-badge" class="inline-block px-3 py-1 rounded-full text-[10px] font-black tracking-widest bg-primary/20 text-primary border border-primary/30 mb-4 hidden">LUCID DREAM</div>
+                <p id="read-date" class="text-xs text-gray-500 font-bold tracking-widest mb-2"></p>
+                <h1 i
