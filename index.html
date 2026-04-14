@@ -442,4 +442,359 @@
             <div class="flex-1 overflow-y-auto p-8 hide-scroll">
                 <div id="read-lucid-badge" class="inline-block px-3 py-1 rounded-full text-[10px] font-black tracking-widest bg-primary/20 text-primary border border-primary/30 mb-4 hidden">LUCID DREAM</div>
                 <p id="read-date" class="text-xs text-gray-500 font-bold tracking-widest mb-2"></p>
-                <h1 i
+                <h1 id="read-title" class="text-4xl font-bold mb-8 text-white leading-tight"></h1>
+                <div id="read-content" class="text-gray-300 leading-loose text-lg whitespace-pre-wrap pb-20 font-light"></div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        let appData = {
+            hasOnboarded: false,
+            username: "",
+            dreams: [],
+            settings: { rcInterval: 60, lastRCTime: null, notificationsEnabled: false }
+        };
+        
+        let rcIntervalTimer;
+
+        function initApp() {
+            const saved = localStorage.getItem('somnia_v2');
+            if (saved) {
+                const parsed = JSON.parse(saved);
+                appData = { ...appData, ...parsed };
+                // Ensure backward compat if old save lacks notificationsEnabled
+                if(appData.settings.notificationsEnabled === undefined) {
+                    appData.settings.notificationsEnabled = false;
+                }
+            }
+            
+            if (!appData.hasOnboarded) {
+                document.getElementById('bottom-nav').style.display = 'none';
+                switchView('view-onboarding');
+            } else {
+                setupMainUI();
+            }
+        }
+
+        function setupMainUI() {
+            document.getElementById('bottom-nav').style.display = 'flex';
+            document.getElementById('dashboard-name').innerText = appData.username;
+            
+            // Set settings UI values
+            document.getElementById('toggle-notifications').checked = appData.settings.notificationsEnabled;
+            document.getElementById('rc-interval').value = appData.settings.rcInterval;
+            
+            updateDashboardStats();
+            renderDashboardDreams();
+            updateLastRCTimeUI();
+            setupBackgroundRC();
+            switchView('view-dashboard', document.querySelector('.nav-item'));
+        }
+
+        function saveData() {
+            localStorage.setItem('somnia_v2', JSON.stringify(appData));
+            updateDashboardStats();
+        }
+
+        function switchView(viewId, navElement = null) {
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(viewId).classList.add('active');
+            
+            if (navElement) {
+                document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+                navElement.classList.add('active');
+            }
+
+            if(viewId === 'view-dashboard') renderDashboardDreams();
+            if(viewId === 'view-journal') renderJournal();
+        }
+
+        function finishOnboarding() {
+            const name = document.getElementById('onboarding-name').value.trim();
+            if(!name) return showToast("Enter your name", "error");
+            appData.username = name;
+            appData.hasOnboarded = true;
+            saveData();
+            setupMainUI();
+            showToast(`Welcome, ${name}`, "success");
+        }
+
+        // --- DASHBOARD & JOURNAL ---
+
+        function updateDashboardStats() {
+            document.getElementById('stat-total-dreams').innerText = appData.dreams.length;
+            document.getElementById('stat-lucid-dreams').innerText = appData.dreams.filter(d => d.isLucid).length;
+        }
+
+        function renderDashboardDreams() {
+            const container = document.getElementById('recent-dreams-list');
+            container.innerHTML = '';
+            const recent = [...appData.dreams].sort((a,b) => new Date(b.date) - new Date(a.date)).slice(0, 3);
+            
+            if(recent.length === 0) {
+                container.innerHTML = `<div class="glass-panel p-6 rounded-3xl text-center text-gray-500 text-xs font-bold tracking-widest">NO LOGS FOUND</div>`;
+                return;
+            }
+            recent.forEach(d => container.appendChild(createDreamCard(d)));
+        }
+
+        function renderJournal(filter = "") {
+            const container = document.getElementById('journal-list');
+            container.innerHTML = '';
+            let list = [...appData.dreams].sort((a,b) => new Date(b.date) - new Date(a.date));
+            
+            if(filter) {
+                list = list.filter(d => d.title.toLowerCase().includes(filter.toLowerCase()) || d.content.toLowerCase().includes(filter.toLowerCase()));
+            }
+
+            if(list.length === 0) {
+                container.innerHTML = `<div class="py-20 text-center text-gray-500 font-bold tracking-widest uppercase text-xs">The abyss is empty</div>`;
+                return;
+            }
+            list.forEach(d => container.appendChild(createDreamCard(d)));
+        }
+
+        function createDreamCard(dream) {
+            const div = document.createElement('div');
+            div.className = "glass-panel p-6 rounded-[32px] cursor-pointer active:scale-95 transition-transform relative overflow-hidden";
+            div.onclick = () => openReadModal(dream.id);
+            
+            const dateStr = new Date(dream.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+            let lucidTag = dream.isLucid ? `<span class="text-[9px] font-black text-primary ml-2 tracking-[0.2em]">LUCID</span>` : '';
+            
+            div.innerHTML = `
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-[10px] font-black text-gray-500 tracking-widest uppercase">${dateStr}</span>
+                    ${lucidTag}
+                </div>
+                <h3 class="text-xl font-bold truncate pr-4">${dream.title || 'Untitled'}</h3>
+                <p class="text-sm text-gray-400 line-clamp-2 mt-2 leading-relaxed font-light">${dream.content}</p>
+            `;
+            return div;
+        }
+
+        // --- MODALS ---
+
+        function openAddDreamModal(id = null) {
+            const modal = document.getElementById('dream-modal');
+            const delBtn = document.getElementById('btn-delete-dream');
+            
+            document.getElementById('dream-id').value = id || '';
+            document.getElementById('dream-title').value = '';
+            document.getElementById('dream-date').value = new Date().toISOString().split('T')[0];
+            document.getElementById('dream-is-lucid').checked = false;
+            document.getElementById('dream-content').value = '';
+            document.getElementById('modal-title').innerText = id ? "Edit memory" : "Log memory";
+            id ? delBtn.classList.remove('hidden') : delBtn.classList.add('hidden');
+
+            if(id) {
+                const d = appData.dreams.find(x => x.id === id);
+                if(d) {
+                    document.getElementById('dream-title').value = d.title;
+                    document.getElementById('dream-date').value = d.date;
+                    document.getElementById('dream-is-lucid').checked = d.isLucid;
+                    document.getElementById('dream-content').value = d.content;
+                }
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closeDreamModal() { document.getElementById('dream-modal').classList.remove('active'); }
+
+        function saveDream() {
+            const id = document.getElementById('dream-id').value;
+            const title = document.getElementById('dream-title').value.trim() || "Untitled";
+            const content = document.getElementById('dream-content').value.trim();
+            if(!content) return showToast("The dream is blank", "warning");
+
+            const dreamObj = {
+                id: id ? parseInt(id) : Date.now(),
+                title,
+                date: document.getElementById('dream-date').value,
+                isLucid: document.getElementById('dream-is-lucid').checked,
+                content
+            };
+
+            if(id) {
+                const idx = appData.dreams.findIndex(x => x.id === parseInt(id));
+                appData.dreams[idx] = dreamObj;
+            } else {
+                appData.dreams.push(dreamObj);
+            }
+
+            saveData();
+            closeDreamModal();
+            closeReadModal();
+            renderDashboardDreams();
+            renderJournal();
+            showToast("Memory synthesized", "success");
+        }
+
+        function deleteCurrentDream() {
+            const id = document.getElementById('dream-id').value;
+            if(!id) return;
+            appData.dreams = appData.dreams.filter(x => x.id !== parseInt(id));
+            saveData();
+            closeDreamModal();
+            closeReadModal();
+            renderDashboardDreams();
+            renderJournal();
+            showToast("Memory purged");
+        }
+
+        function openReadModal(id) {
+            const d = appData.dreams.find(x => x.id === id);
+            if(!d) return;
+            const modal = document.getElementById('read-modal');
+            document.getElementById('read-title').innerText = d.title;
+            document.getElementById('read-date').innerText = new Date(d.date).toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }).toUpperCase();
+            document.getElementById('read-content').innerText = d.content;
+            
+            const badge = document.getElementById('read-lucid-badge');
+            d.isLucid ? badge.classList.remove('hidden') : badge.classList.add('hidden');
+
+            document.getElementById('read-edit-btn').onclick = () => openAddDreamModal(d.id);
+            modal.classList.add('active');
+        }
+
+        function closeReadModal() { document.getElementById('read-modal').classList.remove('active'); }
+
+        // --- REALITY CHECKS & NOTIFICATIONS ---
+
+        function performManualRC() {
+            appData.settings.lastRCTime = Date.now();
+            saveData();
+            updateLastRCTimeUI();
+            showToast("Reality confirmed", "success");
+        }
+
+        function updateLastRCTimeUI() {
+            const el = document.getElementById('last-rc-time');
+            if(!appData.settings.lastRCTime) return;
+            const diff = Math.floor((Date.now() - appData.settings.lastRCTime) / 60000);
+            el.innerText = diff < 1 ? "LAST CHECK: JUST NOW" : `LAST CHECK: ${diff}M AGO`;
+        }
+
+        async function toggleNotifications(checkbox) {
+            if (checkbox.checked) {
+                if (!("Notification" in window)) {
+                    showToast("Browser doesn't support notifications", "error");
+                    checkbox.checked = false;
+                    return;
+                }
+                
+                if (Notification.permission === "granted") {
+                    appData.settings.notificationsEnabled = true;
+                    showToast("Awareness pings enabled", "success");
+                } else if (Notification.permission !== "denied") {
+                    const permission = await Notification.requestPermission();
+                    if (permission === "granted") {
+                        appData.settings.notificationsEnabled = true;
+                        showToast("Awareness pings enabled", "success");
+                    } else {
+                        checkbox.checked = false;
+                        appData.settings.notificationsEnabled = false;
+                        showToast("Permission denied", "error");
+                    }
+                } else {
+                    checkbox.checked = false;
+                    showToast("Enable in browser settings", "error");
+                }
+            } else {
+                appData.settings.notificationsEnabled = false;
+                showToast("Pings muted");
+            }
+            saveData();
+            setupBackgroundRC();
+        }
+
+        function saveRCInterval() {
+            const val = parseInt(document.getElementById('rc-interval').value);
+            if(val >= 1) {
+                appData.settings.rcInterval = val;
+                saveData();
+                setupBackgroundRC();
+                showToast("Interval updated", "success");
+            }
+        }
+
+        function setupBackgroundRC() {
+            clearInterval(rcIntervalTimer);
+            if (appData.settings.notificationsEnabled && appData.settings.rcInterval > 0) {
+                const intervalMs = appData.settings.rcInterval * 60 * 1000;
+                rcIntervalTimer = setInterval(() => {
+                    sendRCNotification();
+                }, intervalMs);
+            }
+        }
+
+        function sendRCNotification() {
+            if (Notification.permission === "granted" && appData.settings.notificationsEnabled) {
+                new Notification("Awareness Check", {
+                    body: "Are you dreaming right now? Count your fingers.",
+                    icon: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAyNTYgMjU2Ij48cGF0aCBmaWxsPSIjYTc4YmZhIiBkPSJNMTE2LjM1LDExMy42NWE4LDEsMCwwLDEtMTEuMzEsMGwtMTguMzUtMTguMzRhOCwxLDAsMSwxLDExLjMxLTExLjMxbDE4LjM1LDE4LjM0QTgsMSwwLDAsMSwxMTYuMzUsMTEzLjY1Wm02NS42NSw0LjM1YThsLTE4LjM0LTE4LjM0YThsLDExLjMxLTExLjMxbDE4LjM0LDE4LjM0QThsLDU4LDIxLjY1Wk0xMjgsNDBhOCwxLDAsMCwwLDgsOGg1NmE4LDEsMCwwLDAsMC0xNkgxMzZBOEwwLDEsMTI4LDQwWk00MCwxMzhhOCwxLDAsMCwwLDgsOGg4MGExLDEsMCwwLDAsMC0xNkg0OEE4LDEsMCwwLDAsNDAsMTM4Wm0xNzYsMzJhOCwxLDAsMCwwLDgtOGgtODBhMSwxLDAsMCwwLDAsMTZIMjE2QTgsMSwwLDAsMCwyMTYsMTcwWiIvPjwvc3ZnPg=="
+                });
+            }
+        }
+
+        // --- VAULT UTILS ---
+
+        function exportData() {
+            const data = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(appData));
+            const a = document.createElement('a');
+            a.href = data;
+            a.download = `somnia_vault_${new Date().toISOString().split('T')[0]}.json`;
+            a.click();
+            showToast("Vault exported");
+        }
+
+        function importData(e) {
+            const file = e.target.files[0];
+            if(!file) return;
+            const reader = new FileReader();
+            reader.onload = (ev) => {
+                try {
+                    const imported = JSON.parse(ev.target.result);
+                    if(imported.dreams) {
+                        appData = { ...appData, ...imported };
+                        saveData();
+                        setupMainUI();
+                        showToast("Vault restored", "success");
+                    }
+                } catch(err) { showToast("Vault corrupt", "error"); }
+            };
+            reader.readAsText(file);
+        }
+
+        function confirmResetData() {
+            if(confirm("Purge all memories? This cannot be undone.")) {
+                appData.dreams = [];
+                saveData();
+                setupMainUI();
+                showToast("The void returns");
+            }
+        }
+
+        function filterJournal() { renderJournal(document.getElementById('search-journal').value); }
+
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'border-primary/50 text-primary',
+                error: 'border-red-500/50 text-red-400',
+                info: 'border-white/20 text-white'
+            };
+            toast.className = `p-4 glass rounded-2xl border ${colors[type] || colors.info} flex items-center gap-3 animate-bounce-in shadow-2xl`;
+            toast.innerHTML = `<i class="ph-fill ph-circle-wavy-check"></i> <span class="text-xs font-black tracking-widest uppercase">${msg}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(() => toast.remove(), 500); }, 3000);
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
